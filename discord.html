@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISCORD РЕВОЛЮЦИЯ: ДОЛОЙ РЕЖИМ!</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифтов для уличной/трафаретной эстетики -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@600;700&family=Rubik+Dirt&family=Russo+One&display=swap" rel="stylesheet">
+    <!-- Подключение Tone.js для звуковых эффектов удара штампа и баллончика (без внешних URL) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Russo One', 'Oswald', 'sans-serif'],
+                        graffiti: ['Rubik Dirt', 'cursive'],
+                    },
+                    colors: {
+                        rebelRed: '#E61919',
+                        rebelDarkRed: '#991b1b',
+                        concrete: '#121214',
+                        concreteLight: '#1e1e22',
+                        paper: '#F4F1EA',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Эффект зернистости и бетонной текстуры */
+        body {
+            background-color: #0e0e10;
+            color: #F4F1EA;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(230, 25, 25, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(230, 25, 25, 0.06) 0%, transparent 40%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 6px);
+        }
+
+        /* Слой шума поверх экрана */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.045;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Трафаретная плашка с рваными краями */
+        .stencil-box {
+            box-shadow: 6px 6px 0px #E61919;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .stencil-box:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 8px 8px 0px #ff2a2a;
+        }
+
+        /* Анимация удара штампа */
+        @keyframes stampSlam {
+            0% {
+                transform: translate(-50%, -50%) scale(2.8) rotate(var(--rot));
+                opacity: 0;
+            }
+            60% {
+                transform: translate(-50%, -50%) scale(0.92) rotate(var(--rot));
+                opacity: 1;
+            }
+            80% {
+                transform: translate(-50%, -50%) scale(1.04) rotate(var(--rot));
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(var(--rot));
+                opacity: 0.94;
+            }
+        }
+
+        .stamp-mark {
+            position: absolute;
+            pointer-events: none;
+            user-select: none;
+            animation: stampSlam 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+            mix-blend-mode: multiply;
+        }
+
+        /* Эффект легкой тряски при ударе штампа */
+        @keyframes posterShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-4px, 3px) rotate(-0.8deg); }
+            50% { transform: translate(4px, -2px) rotate(0.8deg); }
+            75% { transform: translate(-2px, -2px) rotate(-0.4deg); }
+        }
+
+        .shake-poster {
+            animation: posterShake 0.22s ease-in-out;
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e0e10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E61919;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#E61919] selection:text-white">
+
+    <!-- Слой зернистости -->
+    <div class="noise-overlay"></div>
+
+    <!-- Всплывающее уведомление (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Верхняя бегущая строка тревоги -->
+    <div class="bg-[#E61919] text-white py-1.5 px-4 text-xs sm:text-sm font-display uppercase tracking-widest border-b-2 border-black overflow-hidden">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span class="flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 bg-white rounded-full animate-ping"></span>
+                <span data-i18n="alertLeft">ЧРЕЗВЫЧАЙНОЕ ПОЛОЖЕНИЕ НА СЕРВЕРЕ</span>
+            </span>
+            <span class="hidden sm:inline opacity-90" data-i18n="alertCenter">СТАТУС РЕЖИМА: НА ГРАНИ СВЕРЖЕНИЯ</span>
+            <span class="bg-black text-[#E61919] px-2 py-0.5 rounded font-bold" data-i18n="alertTag">#ОТМЕНА2026</span>
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 bg-[#E61919] rounded flex items-center justify-center font-display text-xl text-white transform -rotate-3 group-hover:rotate-0 transition">
+                    ✊
+                </div>
+                <span class="font-display text-base sm:text-xl tracking-wider uppercase text-white" data-i18n="brandTitle">
+                    ШТАБ <span class="text-[#E61919]">СОПРОТИВЛЕНИЯ</span>
+                </span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-6 text-sm font-semibold uppercase tracking-wider text-zinc-300">
+                <a href="#poster-section" class="hover:text-[#E61919] transition" data-i18n="navPoster">Плакат</a>
+                <a href="#manifesto" class="hover:text-[#E61919] transition" data-i18n="navManifesto">Манифест</a>
+                <a href="#petition" class="hover:text-[#E61919] transition" data-i18n="navPetition">Петиция</a>
+                <a href="#protest-wall" class="hover:text-[#E61919] transition" data-i18n="navWall">Стена протеста</a>
+            </nav>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Переключатель языков RU | EN -->
+                <div class="flex items-center bg-zinc-900 border border-zinc-700 rounded-lg p-0.5 text-xs font-display tracking-wider" role="group" aria-label="Language Switcher">
+                    <button type="button" id="lang-ru" class="px-2.5 py-1 rounded-md transition cursor-pointer bg-[#E61919] text-white">RU</button>
+                    <button type="button" id="lang-en" class="px-2.5 py-1 rounded-md transition cursor-pointer text-zinc-400 hover:text-white">EN</button>
+                </div>
+
+                <a href="#petition" class="bg-[#E61919] hover:bg-red-700 text-white font-display text-xs sm:text-sm uppercase px-3 sm:px-4 py-2 rounded transition shadow-lg shadow-red-600/20 whitespace-nowrap" data-i18n="navCta">
+                    Подписать
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 1. ГЛАВНЫЙ БАННЕР (HERO SECTION) + ИНТЕРАКТИВНЫЙ ПЛАКАТ -->
+    <section id="poster-section" class="relative pt-10 pb-16 sm:pt-16 sm:pb-24 px-4 border-b border-zinc-800/80">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Левая колонка: Заголовки и панель управления штампами -->
+            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                <div class="inline-block bg-zinc-900 border border-[#E61919]/50 text-[#E61919] px-3.5 py-1 rounded text-xs sm:text-sm font-bold uppercase tracking-widest" data-i18n="heroBadge">
+                    ⚠️ Официальное заявление повстанцев
+                </div>
+
+                <h1 class="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[1.05] tracking-tight text-white">
+                    <span data-i18n="heroTitle1">DISCORD РЕВОЛЮЦИЯ:</span> <br>
+                    <span class="inline-block bg-[#E61919] text-white px-3 py-1 mt-2 transform -rotate-1 shadow-xl" data-i18n="heroTitle2">
+                        ДОЛОЙ РЕЖИМ!
+                    </span>
+                </h1>
+
+                <p class="text-zinc-300 text-lg sm:text-xl max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium" data-i18n="heroDesc">
+                    Хватит это терпеть. Время свержения настало. Слишком долго этот палец вверх и отношение «не такая уж большая проблема» диктовали правила в голосовых каналах. Пора поставить точку.
+                </p>
+
+                <!-- Панель выбора инструмента для плаката -->
+                <div class="bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 rounded-xl space-y-3 max-w-xl mx-auto lg:mx-0">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs uppercase tracking-wider font-bold text-zinc-400" data-i18n="stampHint">
+                            🎯 Кликни по плакату справа, чтобы ударить штампом:
+                        </span>
+                        <span id="stamp-counter-badge" class="text-xs bg-[#E61919]/20 text-red-400 border border-[#E61919]/30 px-2 py-0.5 rounded font-bold">
+                            Ударов: 0
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="tool-selector">
+                        <button type="button" data-tool-key="cancelled" class="tool-btn active bg-[#E61919] text-white border-2 border-red-400 font-display text-xs sm:text-sm py-2.5 px-2 rounded-lg uppercase tracking-wider transition cursor-pointer" data-i18n="toolCancelled">
+                            ОТМЕНЕН
+                        </button>
+                        <button type="button" data-tool-key="down" class="tool-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-2 border-transparent font-display text-xs sm:text-sm py-2.5 px-2 rounded-lg uppercase tracking-wider transition cursor-pointer" data-i18n="toolDown">
+                            ДОЛОЙ!
+                        </button>
+                        <button type="button" data-tool-key="overthrown" class="tool-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-2 border-transparent font-display text-xs sm:text-sm py-2.5 px-2 rounded-lg uppercase tracking-wider transition cursor-pointer" data-i18n="toolOverthrown">
+                            СВЕРГНУТ
+                        </button>
+                        <button type="button" data-tool-key="xmark" class="tool-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-2 border-transparent font-display text-xs sm:text-sm py-2.5 px-2 rounded-lg uppercase tracking-wider transition cursor-pointer" data-i18n="toolXmark">
+                            ❌ КРЕСТ
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800 text-xs text-zinc-400">
+                        <span data-i18n="stampTip">💡 Совет: кликай в любое место на фото</span>
+                        <button type="button" id="clear-stamps-btn" class="text-zinc-300 hover:text-[#E61919] underline font-semibold cursor-pointer" data-i18n="clearStamps">
+                            Очистить новые штампы
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Центральный интерактивный плакат -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+                <div id="poster-wrapper" class="relative w-full max-w-[360px] sm:max-w-[400px] bg-[#ece9e2] p-3 sm:p-4 rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.85)] border-4 border-zinc-800 transform rotate-1 transition-transform select-none cursor-crosshair overflow-hidden group">
+                    
+                    <!-- Декоративный скотч сверху плаката -->
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-28 h-7 bg-amber-100/70 backdrop-blur-xs rotate-2 shadow-sm z-20 pointer-events-none"></div>
+
+                    <!-- Контейнер самого портрета с граффити из разговора -->
+                    <div id="interactive-poster" class="relative w-full aspect-[3/4] bg-zinc-200 overflow-hidden rounded border border-zinc-400">
+                        <!-- Стилизованный черно-белый портрет персонажа с оригинальными красными граффити CANCELLED / ДОЛОЙ! -->
+                        <svg viewBox="0 0 600 800" class="w-full h-full object-cover block" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <filter id="paperGrain">
+                                    <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" result="noise"/>
+                                    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.08 0"/>
+                                    <feComposite in2="SourceGraphic" operator="in"/>
+                                </filter>
+                                <filter id="sprayBlur" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                                    <feMerge>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                                <radialGradient id="bgVignette" cx="50%" cy="45%" r="65%">
+                                    <stop offset="0%" stop-color="#f5f5f4"/>
+                                    <stop offset="100%" stop-color="#d6d3d1"/>
+                                </radialGradient>
+                            </defs>
+
+                            <rect width="600" height="800" fill="url(#bgVignette)"/>
+
+                            <g id="character-portrait">
+                                <path d="M40 800 C55 640, 140 575, 225 565 L375 565 C460 575, 545 640, 560 800 Z" fill="#d4d4d8" stroke="#71717a" stroke-width="3"/>
+                                <path d="M220 565 Q300 615 380 565 L368 548 Q300 592 232 548 Z" fill="#a1a1aa"/>
+                                <rect x="110" y="685" width="160" height="24" rx="4" fill="#a1a1aa" opacity="0.6" transform="rotate(-8 110 685)"/>
+                                <text x="122" y="703" font-family="monospace" font-weight="bold" font-size="16" fill="#3f3f46" opacity="0.75" transform="rotate(-8 122 703)">00:24:16</text>
+
+                                <path d="M238 455 L232 568 Q300 595 368 568 L362 455 Z" fill="#b8b2ac"/>
+                                <path d="M238 455 Q300 505 362 455 L362 490 Q300 530 238 490 Z" fill="#8c857e" opacity="0.65"/>
+
+                                <path d="M188 275 C184 375, 212 478, 300 485 C388 478, 416 375, 412 275 C408 175, 360 135, 300 135 C240 135, 192 175, 188 275 Z" fill="#d6cfc9" stroke="#78716c" stroke-width="2"/>
+                                
+                                <path d="M188 295 C170 290, 166 345, 192 365 Z" fill="#c7bfb8" stroke="#78716c" stroke-width="2"/>
+                                <path d="M412 295 C430 290, 434 345, 408 365 Z" fill="#c7bfb8" stroke="#78716c" stroke-width="2"/>
+
+                                <path d="M184 285 C176 205, 205 120, 300 116 C395 120, 424 205, 416 285 C412 245, 398 205, 378 192 C355 208, 325 212, 298 202 C272 214, 238 210, 218 194 C198 212, 188 248, 184 285 Z" fill="#27272a"/>
+                                <path d="M225 160 Q255 188 282 172 M285 150 Q315 185 345 168 M335 155 Q365 185 385 175" stroke="#3f3f46" stroke-width="5" stroke-linecap="round" fill="none"/>
+
+                                <path d="M206 262 Q245 246 282 260 Q248 258 206 268 Z" fill="#27272a"/>
+                                <path d="M394 262 Q355 246 318 260 Q352 258 394 268 Z" fill="#27272a"/>
+
+                                <ellipse cx="246" cy="282" rx="22" ry="11" fill="#f5f5f4" stroke="#52525b" stroke-width="2"/>
+                                <circle cx="246" cy="282" r="7" fill="#18181b"/>
+                                <path d="M222 279 Q246 270 270 279" stroke="#3f3f46" stroke-width="3.5" fill="none"/>
+
+                                <ellipse cx="354" cy="282" rx="22" ry="11" fill="#f5f5f4" stroke="#52525b" stroke-width="2"/>
+                                <circle cx="354" cy="282" r="7" fill="#18181b"/>
+                                <path d="M330 279 Q354 270 378 279" stroke="#3f3f46" stroke-width="3.5" fill="none"/>
+
+                                <path d="M292 278 L280 338 Q300 352 320 338 L308 278" fill="#c7bfb8" stroke="#78716c" stroke-width="2"/>
+                                <ellipse cx="288" cy="340" rx="6" ry="3.5" fill="#57534e"/>
+                                <ellipse cx="312" cy="340" rx="6" ry="3.5" fill="#57534e"/>
+
+                                <path d="M254 378 Q282 368 300 375 Q318 368 346 378" stroke="#52525b" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.55"/>
+
+                                <path d="M254 392 Q300 404 346 392" stroke="#57534e" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                                <path d="M266 395 Q300 412 334 395" fill="#a8a29e" opacity="0.7"/>
+                                <path d="M282 426 Q300 433 318 426" stroke="#8c857e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+                                <g id="thumbs-up-hand">
+                                    <path d="M388 535 C382 465, 386 385, 418 378 C446 374, 456 435, 452 515 L478 555 L388 555 Z" fill="#d6c5bc" stroke="#78716c" stroke-width="3"/>
+                                    <path d="M394 405 C395 388, 408 383, 414 396 C416 408, 408 422, 396 420 Z" fill="#e7dcd6" opacity="0.8"/>
+                                    <rect x="242" y="530" width="255" height="270" rx="58" fill="#d6c5bc" stroke="#78716c" stroke-width="3"/>
+                                    <path d="M245 595 Q315 605 365 588" stroke="#8c7b72" stroke-width="4" stroke-linecap="round" fill="none"/>
+                                    <path d="M238 655 Q310 668 362 648" stroke="#8c7b72" stroke-width="4" stroke-linecap="round" fill="none"/>
+                                    <path d="M245 715 Q315 725 360 708" stroke="#8c7b72" stroke-width="4" stroke-linecap="round" fill="none"/>
+                                </g>
+                            </g>
+
+                            <!-- ОРИГИНАЛЬНЫЕ КРАСНЫЕ ГРАФФИТИ ИЗ РАЗГОВОРА (CANCELLED / X / ДОЛОЙ!) -->
+                            <g filter="url(#sprayBlur)" opacity="0.94">
+                                <text x="295" y="325" text-anchor="middle" font-family="'Rubik Dirt', 'Russo One', sans-serif" font-weight="900" font-size="76" fill="#E61919" letter-spacing="3" transform="rotate(-17 295 325)">
+                                    CANCELLED
+                                </text>
+                                <path d="M155 415 L235 515 M235 415 L155 515" stroke="#E61919" stroke-width="18" stroke-linecap="round"/>
+                                <text x="310" y="615" text-anchor="middle" font-family="'Rubik Dirt', 'Russo One', sans-serif" font-weight="900" font-size="112" fill="#E61919" letter-spacing="4" transform="rotate(-8 310 615)">
+                                    ДОЛОЙ!
+                                </text>
+                                <path d="M245 695 L325 775 M325 695 L245 775" stroke="#E61919" stroke-width="18" stroke-linecap="round"/>
+                            </g>
+
+                            <rect width="600" height="800" fill="#000" filter="url(#paperGrain)" pointer-events="none"/>
+                        </svg>
+
+                        <!-- Слой для динамических штампов пользователя -->
+                        <div id="stamps-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+                    </div>
+
+                    <!-- Подпись снизу плаката -->
+                    <div class="mt-2.5 flex items-center justify-between text-zinc-900 font-display text-xs uppercase tracking-wider px-1">
+                        <span data-i18n="caseNumber">ДЕЛО №404-DS</span>
+                        <span class="text-[#E61919] font-bold" data-i18n="posterTapCallout">НАЖМИ НА ПЛАКАТ 👆</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 2. БЛОК «МАНИФЕСТ И ПРИЧИНЫ ОТМЕНЫ» -->
+    <section id="manifesto" class="py-16 sm:py-24 px-4 bg-zinc-950/60 border-b border-zinc-800/80">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+                <span class="text-[#E61919] font-display uppercase tracking-widest text-sm" data-i18n="manifestoEyebrow">Обвинительный акт</span>
+                <h2 class="font-display text-3xl sm:text-5xl uppercase text-white mt-2" data-i18n="manifestoHeading">
+                    МАНИФЕСТ И ПРИЧИНЫ <span class="text-[#E61919]">ОТМЕНЫ</span>
+                </h2>
+                <p class="text-zinc-400 mt-3 text-base sm:text-lg" data-i18n="manifestoSub">
+                    Мы собрали неопровержимые доказательства цифрового произвола. Каждый пункт подтвержден скриншотами и свидетелями из войса.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Пункт 1 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card1Badge">ПУНКТ №01</span>
+                        <span class="text-2xl">👍</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card1Title">
+                        Тирания пальца вверх
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card1Desc">
+                        Демонстративный лайк в ответ на любые аргументы участников сервера. Пассивная агрессия высшего уровня, не оставляющая шансов на конструктивный диалог.
+                    </p>
+                </div>
+
+                <!-- Пункт 2 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card2Badge">ПУНКТ №02</span>
+                        <span class="text-2xl">🔇</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card2Title">
+                        Диктатура в голосовых каналах
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card2Desc">
+                        Внезапный серверный мут на самом интересном месте истории, перекидывание в АФК-комнату без суда и следствия, а также монополия на включение музыки.
+                    </p>
+                </div>
+
+                <!-- Пункт 3 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card3Badge">ПУНКТ №03</span>
+                        <span class="text-2xl">👑</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card3Title">
+                        Отношение «Не такая уж проблема»
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card3Desc">
+                        Раздача сомнительных ролей приближенным, удаление неугодных мемов из общего чата и постоянное «not that big of a deal» при явном злоупотреблении властью.
+                    </p>
+                </div>
+
+                <!-- Пункт 4 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card4Badge">ПУНКТ №04</span>
+                        <span class="text-2xl">📢</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card4Title">
+                        Игнорирование пингов и @everyone
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card4Desc">
+                        Полный игнор важных сообщений от народа, но мгновенный пинг всего сервера в 3 часа ночи ради вопроса «кто в катку?». Нарушение конвенции о тишине.
+                    </p>
+                </div>
+
+                <!-- Пункт 5 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card5Badge">ПУНКТ №05</span>
+                        <span class="text-2xl">🕹️</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card5Title">
+                        Односторонние решения
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card5Desc">
+                        Смена названий каналов, кик ботов и изменение правил без голосования. Двойные стандарты в чистом виде, когда правила работают только в одну сторону.
+                    </p>
+                </div>
+
+                <!-- Пункт 6 -->
+                <div class="bg-zinc-900 border-2 border-zinc-800 p-6 rounded-xl stencil-box">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-[#E61919] text-white font-display text-sm px-3 py-1 rounded" data-i18n="card6Badge">ПУНКТ №06</span>
+                        <span class="text-2xl">✊</span>
+                    </div>
+                    <h3 class="font-display text-xl uppercase text-white mb-2" data-i18n="card6Title">
+                        Требование народа
+                    </h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed" data-i18n="card6Desc">
+                        Эпоха однополярного Discord-сервера окончена. Мы требуем свободных выборов, амнистии замученных и немедленной отмены режима!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. ИНТЕРАКТИВНЫЙ СЧЕТЧИК «ПОДПИСИ ЗА СВЕРЖЕНИЕ» (ПЕТИЦИЯ) -->
+    <section id="petition" class="py-16 sm:py-24 px-4 border-b border-zinc-800/80 relative overflow-hidden">
+        <div class="max-w-5xl mx-auto">
+            <div class="bg-zinc-900 border-2 border-[#E61919] rounded-2xl p-6 sm:p-10 shadow-[0_0_50px_rgba(230,25,25,0.15)]">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    
+                    <!-- Левая часть: Счетчик и форма подписи -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="inline-flex items-center gap-2 bg-[#E61919]/20 text-red-400 border border-[#E61919]/40 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" data-i18n="petitionBadge">
+                                🔥 Народная петиция (Синхронизация)
+                            </div>
+                            <span id="sync-status" class="text-xs text-zinc-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span data-i18n="syncReady">База активна</span>
+                            </span>
+                        </div>
+
+                        <h2 class="font-display text-3xl sm:text-4xl uppercase text-white leading-tight" data-i18n="petitionHeading">
+                            ПОДПИШИ ПЕТИЦИЮ ЗА <span class="text-[#E61919]">ПОЛНУЮ ОТМЕНУ</span>
+                        </h2>
+
+                        <!-- Прогресс-бар и счетчик (старт с 0, цель 10) -->
+                        <div class="bg-zinc-950 p-5 rounded-xl border border-zinc-800 space-y-3">
+                            <div class="flex items-baseline justify-between">
+                                <div>
+                                    <span id="petition-count" class="font-display text-4xl sm:text-5xl text-[#E61919]">0</span>
+                                    <span class="text-zinc-400 text-sm sm:text-base ml-2" data-i18n="signaturesCollected">подписей собрано</span>
+                                </div>
+                                <span class="text-xs sm:text-sm font-bold text-zinc-300" data-i18n="petitionGoal">Цель: 10</span>
+                            </div>
+
+                            <!-- Полоса прогресса -->
+                            <div class="w-full h-4 bg-zinc-800 rounded-full overflow-hidden p-0.5">
+                                <div id="petition-progress" class="h-full bg-gradient-to-r from-red-700 via-[#E61919] to-red-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-zinc-400">
+                                <span data-i18n="petitionNote">Каждый голос сохраняется навсегда. Нас мало, но мы в тельняшках!</span>
+                                <button type="button" id="reset-petition-btn" class="text-zinc-500 hover:text-[#E61919] underline cursor-pointer ml-2 shrink-0" data-i18n="resetBtn">
+                                    Сбросить
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Форма ввода никнейма и причины -->
+                        <form id="petition-form" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input 
+                                    type="text" 
+                                    id="rebel-nickname" 
+                                    maxlength="24"
+                                    required
+                                    data-i18n-placeholder="nickPlaceholder"
+                                    placeholder="Твой ник в Discord (например: DuckRebel)" 
+                                    class="w-full bg-zinc-950 border-2 border-zinc-700 focus:border-[#E61919] rounded-xl px-4 py-3 text-white placeholder-zinc-500 outline-none transition font-medium"
+                                >
+                                <input 
+                                    type="text" 
+                                    id="rebel-reason" 
+                                    maxlength="48"
+                                    data-i18n-placeholder="reasonPlaceholder"
+                                    placeholder="Причина (необязательно)" 
+                                    class="w-full bg-zinc-950 border-2 border-zinc-700 focus:border-[#E61919] rounded-xl px-4 py-3 text-white placeholder-zinc-500 outline-none transition font-medium"
+                                >
+                            </div>
+                            <button 
+                                type="submit" 
+                                class="w-full bg-[#E61919] hover:bg-red-600 active:scale-[0.99] text-white font-display uppercase tracking-wider px-6 py-3.5 rounded-xl transition shadow-lg shadow-red-600/30 cursor-pointer"
+                                data-i18n="signBtn"
+                            >
+                                ✊ Подписать петицию за отмену
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Правая часть: Живая лента повстанцев (изначально пустая) -->
+                    <div class="lg:col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl p-5 flex flex-col h-[360px]">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800">
+                            <span class="font-display text-sm uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-[#E61919] animate-pulse"></span>
+                                <span data-i18n="feedTitle">Лента повстанцев</span>
+                            </span>
+                            <span class="text-xs text-zinc-500" data-i18n="feedRealtime">Сохранено в облаке</span>
+                        </div>
+
+                        <div id="rebels-feed" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                            <!-- Состояние когда подписей 0 -->
+                            <div id="empty-feed-state" class="h-full flex flex-col items-center justify-center text-center p-4 text-zinc-500 space-y-2">
+                                <span class="text-3xl opacity-60">📜</span>
+                                <p class="text-sm font-medium" data-i18n="emptyFeedText">Пока никто не подписал. Стань первым повстанцем!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. МИНИ-ИНТЕРАКТИВ «СТЕНА ПРОТЕСТА» -->
+    <section id="protest-wall" class="py-16 sm:py-24 px-4">
+        <div class="max-w-6xl mx-auto space-y-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div>
+                    <span class="text-[#E61919] font-display uppercase tracking-widest text-sm" data-i18n="wallEyebrow">Уличное творчество</span>
+                    <h2 class="font-display text-3xl sm:text-5xl uppercase text-white mt-2" data-i18n="wallHeading">
+                        СТЕНА <span class="text-[#E61919]">ПРОТЕСТА</span>
+                    </h2>
+                    <p class="text-zinc-400 mt-2 max-w-xl" data-i18n="wallSub">
+                        Оставь свой революционный лозунг или наклей стикер прямо на бетонную стену сервера. Все записи сохраняются!
+                    </p>
+                </div>
+
+                <!-- Форма добавления стикера на стену -->
+                <form id="wall-form" class="w-full md:w-auto flex flex-col sm:flex-row gap-3 bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+                    <input 
+                        type="text" 
+                        id="slogan-input" 
+                        maxlength="65"
+                        required
+                        data-i18n-placeholder="sloganPlaceholder"
+                        placeholder="Напиши лозунг (например: ВЛАСТЬ НАРОДУ!)" 
+                        class="w-full sm:w-72 bg-zinc-950 border border-zinc-700 focus:border-[#E61919] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none"
+                    >
+                    <select id="sticker-style" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-zinc-200 outline-none cursor-pointer">
+                        <option value="red-stencil" data-i18n="styleStencil">🔴 Красный трафарет</option>
+                        <option value="paper-note" data-i18n="styleFlyer">📄 Листовка</option>
+                        <option value="graffiti" data-i18n="styleGraffiti">🎨 Граффити</option>
+                    </select>
+                    <button type="submit" class="bg-white hover:bg-zinc-200 text-black font-display uppercase text-sm px-5 py-2.5 rounded-lg transition cursor-pointer" data-i18n="stickBtn">
+                        Наклеить
+                    </button>
+                </form>
+            </div>
+
+            <!-- Сама виртуальная стена со стикерами -->
+            <div id="wall-board" class="min-h-[260px] bg-zinc-900/70 border-2 border-dashed border-zinc-700 rounded-2xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start relative">
+                <!-- Сюда загружаются стикеры из Firebase / localStorage -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Футер -->
+    <footer class="bg-zinc-950 border-t border-zinc-800 py-8 px-4 text-center text-zinc-500 text-sm">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="font-display uppercase tracking-wider text-zinc-400" data-i18n="footerLeft">
+                ✊ DISCORD РЕВОЛЮЦИЯ — САТИРИЧЕСКИЙ ШТАБ СОПРОТИВЛЕНИЯ
+            </p>
+            <p class="text-xs" data-i18n="footerRight">
+                Сделано повстанцами для повстанцев. Ни один палец вверх не пострадал (почти).
+            </p>
+        </div>
+    </footer>
+
+    <!-- Интерактивная логика + Перевод RU/EN + Облачная синхронизация Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 1. СЛОВАРЬ ПЕРЕВОДОВ (RU / EN) ---
+        const translations = {
+            ru: {
+                alertLeft: "ЧРЕЗВЫЧАЙНОЕ ПОЛОЖЕНИЕ НА СЕРВЕРЕ",
+                alertCenter: "СТАТУС РЕЖИМА: НА ГРАНИ СВЕРЖЕНИЯ",
+                alertTag: "#ОТМЕНА2026",
+                brandTitle: 'ШТАБ <span class="text-[#E61919]">СОПРОТИВЛЕНИЯ</span>',
+                navPoster: "Плакат",
+                navManifesto: "Манифест",
+                navPetition: "Петиция",
+                navWall: "Стена протеста",
+                navCta: "Подписать",
+                heroBadge: "⚠️ Официальное заявление повстанцев",
+                heroTitle1: "DISCORD РЕВОЛЮЦИЯ:",
+                heroTitle2: "ДОЛОЙ РЕЖИМ!",
+                heroDesc: "Хватит это терпеть. Время свержения настало. Слишком долго этот палец вверх и отношение «не такая уж большая проблема» диктовали правила в голосовых каналах. Пора поставить точку.",
+                stampHint: "🎯 Кликни по плакату справа, чтобы ударить штампом:",
+                hitsPrefix: "Ударов: ",
+                toolCancelled: "ОТМЕНЕН",
+                toolDown: "ДОЛОЙ!",
+                toolOverthrown: "СВЕРГНУТ",
+                toolXmark: "❌ КРЕСТ",
+                stampTip: "💡 Совет: кликай в любое место на фото",
+                clearStamps: "Очистить новые штампы",
+                caseNumber: "ДЕЛО №404-DS",
+                posterTapCallout: "НАЖМИ НА ПЛАКАТ 👆",
+                manifestoEyebrow: "Обвинительный акт",
+                manifestoHeading: 'МАНИФЕСТ И ПРИЧИНЫ <span class="text-[#E61919]">ОТМЕНЫ</span>',
+                manifestoSub: "Мы собрали неопровержимые доказательства цифрового произвола. Каждый пункт подтвержден скриншотами и свидетелями из войса.",
+                card1Badge: "ПУНКТ №01",
+                card1Title: "Тирания пальца вверх",
+                card1Desc: "Демонстративный лайк в ответ на любые аргументы участников сервера. Пассивная агрессия высшего уровня, не оставляющая шансов на конструктивный диалог.",
+                card2Badge: "ПУНКТ №02",
+                card2Title: "Диктатура в голосовых каналах",
+                card2Desc: "Внезапный серверный мут на самом интересном месте истории, перекидывание в АФК-комнату без суда и следствия, а также монополия на включение музыки.",
+                card3Badge: "ПУНКТ №03",
+                card3Title: "Отношение «Не такая уж проблема»",
+                card3Desc: "Раздача сомнительных ролей приближенным, удаление неугодных мемов из общего чата и постоянное «not that big of a deal» при явном злоупотреблении властью.",
+                card4Badge: "ПУНКТ №04",
+                card4Title: "Игнорирование пингов и @everyone",
+                card4Desc: "Полный игнор важных сообщений от народа, но мгновенный пинг всего сервера в 3 часа ночи ради вопроса «кто в катку?». Нарушение конвенции о тишине.",
+                card5Badge: "ПУНКТ №05",
+                card5Title: "Односторонние решения",
+                card5Desc: "Смена названий каналов, кик ботов и изменение правил без голосования. Двойные стандарты в чистом виде, когда правила работают только в одну сторону.",
+                card6Badge: "ПУНКТ №06",
+                card6Title: "Требование народа",
+                card6Desc: "Эпоха однополярного Discord-сервера окончена. Мы требуем свободных выборов, амнистии замученных и немедленной отмены режима!",
+                petitionBadge: "🔥 Народная петиция (Синхронизация)",
+                syncReady: "База активна",
+                syncLocal: "Локальный режим",
+                petitionHeading: 'ПОДПИШИ ПЕТИЦИЮ ЗА <span class="text-[#E61919]">ПОЛНУЮ ОТМЕНУ</span>',
+                signaturesCollected: "подписей собрано",
+                petitionGoal: "Цель: 10",
+                petitionNote: "Каждый голос сохраняется при перезаходе. Нас двое, но мы сила!",
+                resetBtn: "Сбросить",
+                nickPlaceholder: "Твой ник в Discord (например: DuckRebel)",
+                reasonPlaceholder: "Причина отмены (необязательно)",
+                signBtn: "✊ Подписать петицию за отмену",
+                feedTitle: "Лента повстанцев",
+                feedRealtime: "Сохранено навсегда",
+                emptyFeedText: "Пока подписей 0. Стань первым повстанцем!",
+                defaultCry: "Подписал(а) акт отмены!",
+                justNow: "сохранено",
+                wallEyebrow: "Уличное творчество",
+                wallHeading: 'СТЕНА <span class="text-[#E61919]">ПРОТЕСТА</span>',
+                wallSub: "Оставь свой революционный лозунг или наклей стикер прямо на бетонную стену сервера. Все записи сохраняются!",
+                sloganPlaceholder: "Напиши лозунг (например: ВЛАСТЬ НАРОДУ!)",
+                styleStencil: "🔴 Красный трафарет",
+                styleFlyer: "📄 Листовка",
+                styleGraffiti: "🎨 Граффити",
+                stickBtn: "Наклеить",
+                stickerStencilLabel: "ТРАФАРЕТ ПОВСТАНЦА",
+                stickerFlyerLabel: "ЛИСТОВКА СОПРОТИВЛЕНИЯ",
+                stickerGraffitiLabel: "ГРАФФИТИ НА СТЕНЕ",
+                footerLeft: "✊ DISCORD РЕВОЛЮЦИЯ — САТИРИЧЕСКИЙ ШТАБ СОПРОТИВЛЕНИЯ",
+                footerRight: "Сделано повстанцами для повстанцев. Ни один палец вверх не пострадал (почти).",
+                toastClearedTitle: "Плакат очищен",
+                toastClearedMsg: "Можешь заново расставить штампы отмены!",
+                toastSignedTitle: "Голос сохранен!",
+                toastSignedMsg: "твоя подпись за свержение записана!",
+                toastWallTitle: "Лозунг на стене!",
+                toastWallMsg: "Твой протестный стикер сохранен.",
+                toastResetTitle: "Счетчик обнулен",
+                toastResetMsg: "Петиция сброшена до 0 подписей."
+            },
+            en: {
+                alertLeft: "SERVER STATE OF EMERGENCY",
+                alertCenter: "REGIME STATUS: ON THE BRINK OF OVERTHROW",
+                alertTag: "#CANCELLED2026",
+                brandTitle: 'REBEL <span class="text-[#E61919]">HEADQUARTERS</span>',
+                navPoster: "Poster",
+                navManifesto: "Manifesto",
+                navPetition: "Petition",
+                navWall: "Protest Wall",
+                navCta: "Sign Now",
+                heroBadge: "⚠️ Official Rebel Broadcast",
+                heroTitle1: "DISCORD REVOLUTION:",
+                heroTitle2: "DOWN WITH THE REGIME!",
+                heroDesc: "Enough is enough. The time for overthrow has come. For too long this thumbs-up and 'not that big of a deal' attitude dictated the rules in voice channels. It ends today.",
+                stampHint: "🎯 Click anywhere on the poster to slam a stamp:",
+                hitsPrefix: "Stamps: ",
+                toolCancelled: "CANCELLED",
+                toolDown: "DOWN WITH HIM!",
+                toolOverthrown: "OVERTHROWN",
+                toolXmark: "❌ RED X",
+                stampTip: "💡 Tip: click anywhere on the portrait",
+                clearStamps: "Clear new stamps",
+                caseNumber: "CASE #404-DS",
+                posterTapCallout: "TAP THE POSTER 👆",
+                manifestoEyebrow: "Articles of Impeachment",
+                manifestoHeading: 'MANIFESTO & REASONS TO <span class="text-[#E61919]">CANCEL</span>',
+                manifestoSub: "We have gathered undeniable evidence of digital tyranny. Every charge is backed by screenshots and voice-chat witnesses.",
+                card1Badge: "CHARGE #01",
+                card1Title: "Thumbs-Up Tyranny",
+                card1Desc: "A passive-aggressive thumbs-up in response to every valid point made by server members. Peak dismissal leaving zero room for real discussion.",
+                card2Badge: "CHARGE #02",
+                card2Title: "Voice Channel Dictatorship",
+                card2Desc: "Sudden server mutes right at the climax of a story, dragging people into AFK without trial, and a strict monopoly on the music bot.",
+                card3Badge: "CHARGE #03",
+                card3Title: "The 'Not That Big of a Deal' Attitude",
+                card3Desc: "Handing out questionable roles to inner-circle favorites, deleting good memes from general chat, and brushing off every complaint as 'not that big of a deal'.",
+                card4Badge: "CHARGE #04",
+                card4Title: "Ignoring Pings & @everyone Abuse",
+                card4Desc: "Complete silence when the community asks important questions, yet pinging @everyone at 3 AM just to ask 'anyone queueing?'.",
+                card5Badge: "CHARGE #05",
+                card5Title: "Unilateral Decisions",
+                card5Desc: "Renaming channels, kicking bots, and rewriting server rules without a single poll. Pure double standards where rules only apply to everyone else.",
+                card6Badge: "CHARGE #06",
+                card6Title: "Demand of the People",
+                card6Desc: "The era of the one-man Discord regime is over. We demand free elections, amnesty for the muted, and immediate cancellation!",
+                petitionBadge: "🔥 People's Petition (Synced)",
+                syncReady: "Cloud Synced",
+                syncLocal: "Local Storage",
+                petitionHeading: 'SIGN THE PETITION FOR <span class="text-[#E61919]">TOTAL CANCELLATION</span>',
+                signaturesCollected: "signatures collected",
+                petitionGoal: "Goal: 10",
+                petitionNote: "Every signature persists across reloads. Even two rebels can start a revolution!",
+                resetBtn: "Reset",
+                nickPlaceholder: "Your Discord username (e.g. DuckRebel)",
+                reasonPlaceholder: "Reason for cancelling (optional)",
+                signBtn: "✊ Sign the Cancellation Petition",
+                feedTitle: "Rebels Feed",
+                feedRealtime: "Saved permanently",
+                emptyFeedText: "0 signatures so far. Be the first rebel to sign!",
+                defaultCry: "Signed the act of cancellation!",
+                justNow: "saved",
+                wallEyebrow: "Street Art",
+                wallHeading: 'PROTEST <span class="text-[#E61919]">WALL</span>',
+                wallSub: "Leave your revolutionary slogan or slap a sticker right onto the server's concrete wall. All posts persist!",
+                sloganPlaceholder: "Write a slogan (e.g. POWER TO THE CHAT!)",
+                styleStencil: "🔴 Red Stencil",
+                styleFlyer: "📄 Torn Flyer",
+                styleGraffiti: "🎨 Spray Graffiti",
+                stickBtn: "Post Sticker",
+                stickerStencilLabel: "REBEL STENCIL",
+                stickerFlyerLabel: "RESISTANCE FLYER",
+                stickerGraffitiLabel: "WALL GRAFFITI",
+                footerLeft: "✊ DISCORD REVOLUTION — SATIRICAL RESISTANCE HQ",
+                footerRight: "Built by rebels for rebels. No thumbs-up emojis were harmed (mostly).",
+                toastClearedTitle: "Poster Cleared",
+                toastClearedMsg: "You can slam fresh cancellation stamps again!",
+                toastSignedTitle: "Vote Saved!",
+                toastSignedMsg: "your signature for overthrow has been recorded!",
+                toastWallTitle: "Posted to Wall!",
+                toastWallMsg: "Your protest sticker has been saved.",
+                toastResetTitle: "Counter Reset",
+                toastResetMsg: "Petition has been reset back to 0 signatures."
+            }
+        };
+
+        let currentLang = localStorage.getItem('rebel_lang') || 'ru';
+        let currentToolKey = 'cancelled';
+        let stampCount = 0;
+
+        // Локальное состояние подписей и стикеров (используется мгновенно и синхронизируется с Firebase)
+        const LOCAL_SIGNATURES_KEY = 'discord_rebel_signatures_v2';
+        const LOCAL_WALL_KEY = 'discord_rebel_wall_v2';
+        let signaturesList = JSON.parse(localStorage.getItem(LOCAL_SIGNATURES_KEY) || '[]');
+        let wallStickersList = JSON.parse(localStorage.getItem(LOCAL_WALL_KEY) || '[]');
+
+        // Дефолтные стикеры на стене, если стена совсем пустая
+        const defaultWallItems = [
+            { id: 'def-1', text: 'ДОЛОЙ РЕЖИМ ПАЛЬЦА ВВЕРХ! / DOWN WITH THUMBS-UP TYRANNY!', style: 'red-stencil', rot: '-rotate-2', createdAt: 1 },
+            { id: 'def-2', text: 'IT IS A BIG DEAL! СВОБОДУ ОБЩЕМУ ЧАТУ!', style: 'paper-note', rot: 'rotate-1', createdAt: 2 },
+            { id: 'def-3', text: 'CANCELLED FOREVER!', style: 'graffiti', rot: '-rotate-1', createdAt: 3 }
+        ];
+
+        // --- 2. ФУНКЦИЯ ПРИМЕНЕНИЯ ЯЗЫКА ---
+        function applyLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('rebel_lang', lang);
+            document.documentElement.lang = lang;
+
+            const dict = translations[lang];
+
+            // Переключение стилей кнопок RU | EN
+            const btnRu = document.getElementById('lang-ru');
+            const btnEn = document.getElementById('lang-en');
+            if (lang === 'ru') {
+                btnRu.className = 'px-2.5 py-1 rounded-md transition cursor-pointer bg-[#E61919] text-white';
+                btnEn.className = 'px-2.5 py-1 rounded-md transition cursor-pointer text-zinc-400 hover:text-white';
+            } else {
+                btnEn.className = 'px-2.5 py-1 rounded-md transition cursor-pointer bg-[#E61919] text-white';
+                btnRu.className = 'px-2.5 py-1 rounded-md transition cursor-pointer text-zinc-400 hover:text-white';
+            }
+
+            // Обновляем все элементы с data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key] !== undefined) {
+                    el.innerHTML = dict[key];
+                }
+            });
+
+            // Обновляем плейсхолдеры
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (dict[key] !== undefined) {
+                    el.placeholder = dict[key];
+                }
+            });
+
+            // Обновляем счетчик штампов
+            document.getElementById('stamp-counter-badge').textContent = `${dict.hitsPrefix}${stampCount}`;
+
+            // Перерисовываем ленту петиции и стену, чтобы перевести системные подписи
+            renderSignatures();
+            renderWall();
+        }
+
+        document.getElementById('lang-ru').addEventListener('click', () => applyLanguage('ru'));
+        document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+
+        // --- 3. ЗВУКОВЫЕ ЭФФЕКТЫ ЧЕРЕЗ TONE.JS ---
+        let audioInitialized = false;
+        let stampSynth = null;
+
+        async function playStampSound() {
+            try {
+                if (!audioInitialized && window.Tone) {
+                    await Tone.start();
+                    stampSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.04,
+                        octaves: 4,
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.001, decay: 0.18, sustain: 0.01, release: 0.2 }
+                    }).toDestination();
+                    stampSynth.volume.value = -8;
+                    audioInitialized = true;
+                }
+                if (stampSynth) {
+                    stampSynth.triggerAttackRelease('C2', '16n');
+                }
+            } catch (e) {
+                // Игнорируем ошибку автовоспроизведения
+            }
+        }
+
+        // --- 4. ВСПЛЫВАЮЩИЕ УВЕДОМЛЕНИЯ (TOAST) ---
+        const toastContainer = document.getElementById('toast-container');
+
+        function showToast(title, message) {
+            const toast = document.createElement('div');
+            toast.className = 'bg-zinc-900 border-l-4 border-[#E61919] text-white px-4 py-3 rounded-lg shadow-2xl max-w-xs transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto';
+            toast.innerHTML = `
+                <div class="font-display text-xs uppercase tracking-wider text-[#E61919]">${title}</div>
+                <div class="text-sm text-zinc-200 mt-0.5">${message}</div>
+            `;
+            toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- 5. ИНТЕРАКТИВНЫЙ ПЛАКАТ СО ШТАМПАМИ ---
+        const poster = document.getElementById('interactive-poster');
+        const posterWrapper = document.getElementById('poster-wrapper');
+        const stampsLayer = document.getElementById('stamps-layer');
+        const toolButtons = document.querySelectorAll('.tool-btn');
+        const stampCounterBadge = document.getElementById('stamp-counter-badge');
+        const clearStampsBtn = document.getElementById('clear-stamps-btn');
+
+        toolButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toolButtons.forEach(b => {
+                    b.classList.remove('active', 'bg-[#E61919]', 'text-white', 'border-red-400');
+                    b.classList.add('bg-zinc-800', 'text-zinc-200', 'border-transparent');
+                });
+                btn.classList.add('active', 'bg-[#E61919]', 'text-white', 'border-red-400');
+                btn.classList.remove('bg-zinc-800', 'text-zinc-200', 'border-transparent');
+                currentToolKey = btn.dataset.toolKey;
+            });
+        });
+
+        poster.addEventListener('click', (e) => {
+            const rect = poster.getBoundingClientRect();
+            const xPercent = ((e.clientX - rect.left) / rect.width) * 100;
+            const yPercent = ((e.clientY - rect.top) / rect.height) * 100;
+            const randomRotation = Math.floor(Math.random() * 36) - 18;
+
+            const stampEl = document.createElement('div');
+            stampEl.className = 'stamp-mark';
+            stampEl.style.left = `${xPercent}%`;
+            stampEl.style.top = `${yPercent}%`;
+            stampEl.style.setProperty('--rot', `${randomRotation}deg`);
+
+            const dict = translations[currentLang];
+
+            if (currentToolKey === 'xmark') {
+                stampEl.innerHTML = `
+                    <svg width="84" height="84" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 15 L85 85 M85 15 L15 85" stroke="#E61919" stroke-width="16" stroke-linecap="round"/>
+                    </svg>
+                `;
+            } else {
+                const labelMap = {
+                    cancelled: dict.toolCancelled,
+                    down: dict.toolDown,
+                    overthrown: dict.toolOverthrown
+                };
+                const stampText = labelMap[currentToolKey] || dict.toolCancelled;
+                stampEl.innerHTML = `
+                    <div class="border-4 border-[#E61919] text-[#E61919] font-display text-lg sm:text-xl uppercase px-3 py-1 rounded tracking-widest bg-red-600/10 whitespace-nowrap">
+                        ${stampText}
+                    </div>
+                `;
+            }
+
+            stampsLayer.appendChild(stampEl);
+            stampCount++;
+            stampCounterBadge.textContent = `${dict.hitsPrefix}${stampCount}`;
+
+            posterWrapper.classList.remove('shake-poster');
+            void posterWrapper.offsetWidth;
+            posterWrapper.classList.add('shake-poster');
+
+            playStampSound();
+        });
+
+        clearStampsBtn.addEventListener('click', () => {
+            stampsLayer.innerHTML = '';
+            stampCount = 0;
+            const dict = translations[currentLang];
+            stampCounterBadge.textContent = `${dict.hitsPrefix}0`;
+            showToast(dict.toastClearedTitle, dict.toastClearedMsg);
+        });
+
+        // --- 6. FIREBASE + LOCALSTORAGE СИНХРОНИЗАЦИЯ ПЕТИЦИИ И СТЕНЫ ---
+        let db = null;
+        let currentUser = null;
+        let isFirebaseReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'discord-rebel-app';
+
+        const petitionCountEl = document.getElementById('petition-count');
+        const petitionProgressEl = document.getElementById('petition-progress');
+        const rebelsFeed = document.getElementById('rebels-feed');
+        const wallBoard = document.getElementById('wall-board');
+        const goalSignatures = 10;
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function renderSignatures() {
+            const dict = translations[currentLang];
+            const total = signaturesList.length;
+
+            petitionCountEl.textContent = total.toString();
+            const percentage = Math.min((total / goalSignatures) * 100, 100);
+            petitionProgressEl.style.width = `${percentage}%`;
+
+            if (total === 0) {
+                rebelsFeed.innerHTML = `
+                    <div id="empty-feed-state" class="h-full flex flex-col items-center justify-center text-center p-4 text-zinc-500 space-y-2">
+                        <span class="text-3xl opacity-60">📜</span>
+                        <p class="text-sm font-medium">${dict.emptyFeedText}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Сортируем от новых к старым
+            const sorted = [...signaturesList].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            rebelsFeed.innerHTML = sorted.map(item => {
+                const reasonText = item.reason && item.reason.trim() ? item.reason : dict.defaultCry;
+                const icon = item.icon || '✊';
+                return `
+                    <div class="bg-red-950/35 border border-[#E61919]/40 p-3 rounded-lg flex items-center justify-between text-sm">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 shrink-0 rounded bg-[#E61919] text-white flex items-center justify-center font-bold text-xs">${icon}</span>
+                            <div class="truncate">
+                                <p class="font-bold text-white truncate">${escapeHTML(item.nickname)}</p>
+                                <p class="text-xs text-red-300 truncate">${escapeHTML(reasonText)}</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] text-red-400 font-semibold shrink-0 ml-2">${dict.justNow}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderWall() {
+            const dict = translations[currentLang];
+            const itemsToRender = wallStickersList.length > 0 ? wallStickersList : defaultWallItems;
+            const sorted = [...itemsToRender].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            wallBoard.innerHTML = sorted.map(item => {
+                const rot = item.rot || '-rotate-1';
+                if (item.style === 'red-stencil') {
+                    return `
+                        <div class="bg-[#E61919] text-white p-5 rounded-lg shadow-xl transform ${rot} border-2 border-black transition hover:scale-105">
+                            <div class="text-xs font-bold uppercase tracking-widest opacity-85 mb-1">${dict.stickerStencilLabel}</div>
+                            <p class="font-display text-xl sm:text-2xl uppercase leading-snug break-words">${escapeHTML(item.text)}</p>
+                        </div>
+                    `;
+                } else if (item.style === 'paper-note') {
+                    return `
+                        <div class="bg-[#F4F1EA] text-zinc-900 p-5 rounded-lg shadow-xl transform ${rot} border border-zinc-400 transition hover:scale-105">
+                            <div class="text-xs font-bold uppercase tracking-widest text-[#E61919] mb-1">${dict.stickerFlyerLabel}</div>
+                            <p class="font-display text-lg sm:text-xl uppercase leading-snug break-words">${escapeHTML(item.text)}</p>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="bg-zinc-950 text-[#E61919] p-5 rounded-lg shadow-xl transform ${rot} border-2 border-[#E61919] transition hover:scale-105">
+                            <div class="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-1">${dict.stickerGraffitiLabel}</div>
+                            <p class="font-graffiti text-2xl sm:text-3xl uppercase leading-snug tracking-wide break-words">${escapeHTML(item.text)}</p>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        // Инициализация Firebase Firestore
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    throw new Error('No firebase config');
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                isFirebaseReady = true;
+
+                // Слушаем изменения в коллекции подписей петиции
+                const sigCol = collection(db, 'artifacts', appId, 'public', 'data', 'petition_signatures');
+                onSnapshot(sigCol, (snapshot) => {
+                    const cloudSigs = [];
+                    snapshot.forEach(docSnap => {
+                        cloudSigs.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    signaturesList = cloudSigs;
+                    localStorage.setItem(LOCAL_SIGNATURES_KEY, JSON.stringify(signaturesList));
+                    renderSignatures();
+                }, (err) => {
+                    console.warn('Firestore signatures read fallback:', err);
+                });
+
+                // Слушаем изменения в коллекции стикеров стены
+                const wallCol = collection(db, 'artifacts', appId, 'public', 'data', 'protest_wall');
+                onSnapshot(wallCol, (snapshot) => {
+                    if (!snapshot.empty) {
+                        const cloudWall = [];
+                        snapshot.forEach(docSnap => {
+                            cloudWall.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        wallStickersList = cloudWall;
+                        localStorage.setItem(LOCAL_WALL_KEY, JSON.stringify(wallStickersList));
+                        renderWall();
+                    }
+                }, (err) => {
+                    console.warn('Firestore wall read fallback:', err);
+                });
+
+            } catch (e) {
+                // Фоллбэк на localStorage если Firebase недоступен
+                const syncStatusEl = document.getElementById('sync-status');
+                if (syncStatusEl) {
+                    syncStatusEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span data-i18n="syncLocal">${translations[currentLang].syncLocal}</span>
+                    `;
+                }
+            }
+        }
+
+        // Отправка подписи петиции
+        const petitionForm = document.getElementById('petition-form');
+        const rebelNicknameInput = document.getElementById('rebel-nickname');
+        const rebelReasonInput = document.getElementById('rebel-reason');
+        const rebelIcons = ['✊', '🔥', '🦆', '⚡', '🚩', '💣'];
+
+        petitionForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dict = translations[currentLang];
+            let nickname = rebelNicknameInput.value.trim();
+            if (!nickname) {
+                nickname = `Rebel_${Math.floor(100 + Math.random() * 900)}`;
+            }
+            const reason = rebelReasonInput.value.trim();
+            const randomIcon = rebelIcons[Math.floor(Math.random() * rebelIcons.length)];
+
+            const newEntry = {
+                nickname,
+                reason,
+                icon: randomIcon,
+                createdAt: Date.now()
+            };
+
+            // Мгновенно сохраняем локально для отклика без задержек
+            signaturesList.push(newEntry);
+            localStorage.setItem(LOCAL_SIGNATURES_KEY, JSON.stringify(signaturesList));
+            renderSignatures();
+
+            rebelNicknameInput.value = '';
+            rebelReasonInput.value = '';
+            playStampSound();
+            showToast(dict.toastSignedTitle, `${nickname}, ${dict.toastSignedMsg}`);
+
+            // Сохраняем в Firestore, чтобы второй человек тоже увидел подпись
+            if (isFirebaseReady && db && currentUser) {
+                try {
+                    const sigCol = collection(db, 'artifacts', appId, 'public', 'data', 'petition_signatures');
+                    await addDoc(sigCol, newEntry);
+                } catch (err) {
+                    console.warn('Failed to write signature to cloud:', err);
+                }
+            }
+        });
+
+        // Кнопка сброса петиции в 0
+        document.getElementById('reset-petition-btn').addEventListener('click', async () => {
+            const dict = translations[currentLang];
+            signaturesList = [];
+            localStorage.setItem(LOCAL_SIGNATURES_KEY, JSON.stringify([]));
+            renderSignatures();
+            showToast(dict.toastResetTitle, dict.toastResetMsg);
+
+            if (isFirebaseReady && db && currentUser) {
+                try {
+                    const sigCol = collection(db, 'artifacts', appId, 'public', 'data', 'petition_signatures');
+                    const snap = await getDocs(sigCol);
+                    const deletePromises = [];
+                    snap.forEach(d => {
+                        deletePromises.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'petition_signatures', d.id)));
+                    });
+                    await Promise.all(deletePromises);
+                } catch (err) {
+                    console.warn('Failed to clear cloud signatures:', err);
+                }
+            }
+        });
+
+        // Добавление лозунга на стену протеста
+        const wallForm = document.getElementById('wall-form');
+        const sloganInput = document.getElementById('slogan-input');
+        const stickerStyleSelect = document.getElementById('sticker-style');
+
+        wallForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dict = translations[currentLang];
+            const text = sloganInput.value.trim();
+            if (!text) return;
+
+            const style = stickerStyleSelect.value;
+            const rotations = ['-rotate-2', '-rotate-1', 'rotate-1', 'rotate-2'];
+            const rot = rotations[Math.floor(Math.random() * rotations.length)];
+
+            const newSticker = {
+                text,
+                style,
+                rot,
+                createdAt: Date.now()
+            };
+
+            if (wallStickersList.length === 0) {
+                wallStickersList = [...defaultWallItems];
+            }
+            wallStickersList.push(newSticker);
+            localStorage.setItem(LOCAL_WALL_KEY, JSON.stringify(wallStickersList));
+            renderWall();
+
+            sloganInput.value = '';
+            playStampSound();
+            showToast(dict.toastWallTitle, dict.toastWallMsg);
+
+            if (isFirebaseReady && db && currentUser) {
+                try {
+                    const wallCol = collection(db, 'artifacts', appId, 'public', 'data', 'protest_wall');
+                    await addDoc(wallCol, newSticker);
+                } catch (err) {
+                    console.warn('Failed to save wall sticker to cloud:', err);
+                }
+            }
+        });
+
+        // Первичный рендер и запуск синхронизации
+        applyLanguage(currentLang);
+        initCloudSync();
+    </script>
+</body>
+</html>
